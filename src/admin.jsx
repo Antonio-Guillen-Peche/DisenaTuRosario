@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Logo, Icon } from './UI.jsx'
 import { euros, centimos, importe } from './importes.mjs'
-import { administrar } from './tarifas.mjs'
+import { cerrarSesion, iniciarSesion, leerHistorial, publicarTarifa } from './administracion.mjs'
 
 const campos = [
   ['Rosario base', 'Sin piezas exclusivas de Godworker', 'cr1','ce0'],
@@ -33,7 +33,7 @@ function Acceso({entrar, mensaje}) {
     enviar(true)
     avisar('')
     try {
-      const datos = await administrar('entrar', null, {codigo:campo.value})
+      const datos = await iniciarSesion(campo.value)
       campo.value = ''
       entrar(datos)
     } catch (e) {
@@ -51,7 +51,7 @@ function Acceso({entrar, mensaje}) {
         <input hidden readOnly name="username" value="Administración" autoComplete="username"/>
         <label htmlFor="clave">Contraseña</label>
         <div className="password">
-          <input type={mostrar ? 'text' : 'password'} required maxLength={512} id="clave" name="clave"
+          <input type={mostrar ? 'text' : 'password'} required maxLength={128} id="clave" name="clave"
             autoComplete="current-password" autoCapitalize="none" spellCheck="false" defaultValue=""/>
           <button type="button" onClick={()=>ver(!mostrar)} aria-pressed={mostrar}>{mostrar ? 'Ocultar':'Mostrar'}</button>
         </div>
@@ -145,13 +145,13 @@ function Editor({sesion, terminar}) {
     estado('')
     aviso('')
     try {
-      const r = await administrar('guardar',sesion.token,{
+      const r = await publicarTarifa({
         version:actual.version, precios:importes.slice(0,3), escapulario:importes[3], envios:transporte
       })
-      lista(r.historial)
-      escribir(valoresCampo(r.historial[0]))
-      ponerEnvios(paraEditar(r.historial[0]))
-      if (comparar(r.historial[0].envios,transporte) && comparar(valores(r.historial[0]),importes)) estado('Precios publicados en la web.')
+      lista(r)
+      escribir(valoresCampo(r[0]))
+      ponerEnvios(paraEditar(r[0]))
+      if (comparar(r[0].envios,transporte) && comparar(valores(r[0]),importes)) estado('Precios publicados en la web.')
       else aviso('Se ha publicado otra tarifa. Revisa los importes actuales.')
     } catch (err) {
       if (err.status === 401 || err.status === 403) return terminar('La sesión ha caducado. Vuelve a entrar.')
@@ -162,15 +162,15 @@ function Editor({sesion, terminar}) {
   async function sincronizar() {
     esperar(true)
     try {
-      const r = await administrar('leer',sesion.token)
-      lista(r.historial)
-      escribir(valoresCampo(r.historial[0]))
-      ponerEnvios(paraEditar(r.historial[0]))
+      const r = await leerHistorial()
+      lista(r)
+      escribir(valoresCampo(r[0]))
+      ponerEnvios(paraEditar(r[0]))
       conflicto(false)
       aviso('')
       estado('Ya estás viendo la tarifa más reciente.')
     } catch(err) {
-      if (err.status === 401) return terminar('Vuelve a entrar con tu contraseña.')
+      if (err.status === 401 || err.status === 403) return terminar('Vuelve a entrar con tu contraseña.')
       aviso(err.message)
     } finally { esperar(false) }
   }
@@ -245,14 +245,10 @@ function Panel(){
   const [sesion, entrar] = useState(null)
   const [mensaje, avisar] = useState('')
   function terminar(motivo = '') {
+    cerrarSesion().catch(() => {})
     entrar(null)
     avisar(motivo)
     window.scrollTo({top:0,behavior:'instant'})
-  }
-  function salir() {
-    const actual = sesion
-    terminar('Sesión cerrada en este dispositivo.')
-    administrar('salir', actual.token).catch(() => avisar('Sesión cerrada en este dispositivo. No se pudo confirmar la salida en el servidor.'))
   }
   useEffect(() => {
     if (!sesion) return
@@ -265,7 +261,7 @@ function Panel(){
   return <>
     <header className="header"><div className="wrap head-inner">
       <Logo inicio={e => { e.preventDefault(); location.assign('../#inicio') }}/>
-      {sesion ? <button className="exit" onClick={salir}>Cerrar sesión</button> : <a className="exit" href="../#inicio"><Icon name="atras" size={17}/>Ver la web</a>}
+      {sesion ? <button className="exit" onClick={() => terminar('Sesión cerrada en este dispositivo.')}>Cerrar sesión</button> : <a className="exit" href="../#inicio"><Icon name="atras" size={17}/>Ver la web</a>}
     </div></header>
     {sesion ? <Editor sesion={sesion} terminar={terminar}/> : <Acceso entrar={entrar} mensaje={mensaje}/>}
   </>
