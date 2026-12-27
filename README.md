@@ -1,6 +1,6 @@
 # Diseña tu rosario · Godworker Rosaries
 
-[Web de Godworker](https://aguillenpeche.github.io/DisenaTuRosario/) hecha con React y Vite para GitHub Pages.
+[Web de Godworker](https://antonio-guillen-peche.github.io/DisenaTuRosario/) hecha con React y Vite para GitHub Pages.
 
 ## Desarrollo
 
@@ -25,11 +25,11 @@ El comprador revisa la ficha y puede abrir un borrador de correo o copiarla. El 
 
 ## Precios, escapularios y transporte
 
-En [Administración](https://aguillenpeche.github.io/DisenaTuRosario/admin/) se utiliza la contraseña de Administración de Familias. La sesión solo permanece en memoria. Desde allí se pueden ajustar los tres precios del rosario y el importe unitario de los escapularios. En Envíos se pueden definir varias modalidades, indicar el coste y activar las que estén disponibles. Si no hay ninguna activa, el envío queda por confirmar. Un transporte con precio cero aparece como gratuito.
+En [Administración](https://antonio-guillen-peche.github.io/DisenaTuRosario/admin/) se utiliza la contraseña de Administración de Familias mediante Firebase Authentication. La sesión permanece en memoria durante una hora. Desde allí se pueden ajustar los tres precios del rosario y el importe unitario de los escapularios. En Envíos se pueden definir varias modalidades, indicar el coste y activar las que estén disponibles. Si no hay ninguna activa, el envío queda por confirmar. Un transporte con precio cero aparece como gratuito.
 
-Los cambios se guardan en un archivo JSON privado. El panel permite descargar una copia y recuperar hasta diez versiones anteriores. El servidor solo publica las tarifas vigentes y los envíos activos. Los importes se calculan en céntimos. La tienda solo prepara el correo con el pedido y su desglose.
+Firestore guarda el JSON privado en `godworker/tarifas`. El panel permite descargarlo y recuperar hasta diez versiones anteriores. La tienda lee las tarifas vigentes y los envíos activos en `godworker/publicadas`. Ambos documentos se actualizan en una sola transacción que comprueba la versión publicada. Las reglas de escritura se mantienen junto a las de Familias en `FamiliasMovil/react/firebase/firestore.rules`. Los importes se calculan en céntimos. La tienda solo prepara el correo con el pedido y su desglose.
 
-- `src/tarifas.mjs` conecta con el servicio del taller. El acceso de escritura se comprueba en el servidor.
+- `src/tarifas.mjs` consulta los precios publicados. `src/administracion.mjs` comprueba la sesión y guarda los cambios en Firebase.
 - `src/Envios.jsx` y `src/importes.mjs` calculan y presentan subtotales, portes y totales.
 - `src/escapulario.jsx` muestra las fotografías y permite seleccionar el número de unidades.
 - `src/admin.jsx` y `src/admin.css` contienen el panel del taller.
